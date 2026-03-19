@@ -193,7 +193,12 @@ function resolveExplicitModelWithRegistry(params: {
     return { kind: "suppressed" };
   }
   const providerConfig = resolveConfiguredProviderConfig(cfg, provider);
-  const model = modelRegistry.find(provider, modelId) as Model<Api> | null;
+  // Try the raw provider first, then the normalized form (e.g. anthropic-oauth → anthropic).
+  const normalizedForRegistry = normalizeProviderId(provider);
+  const model = (modelRegistry.find(provider, modelId) ??
+    (normalizedForRegistry !== provider
+      ? modelRegistry.find(normalizedForRegistry, modelId)
+      : null)) as Model<Api> | null;
 
   if (model) {
     return {
