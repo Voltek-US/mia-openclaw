@@ -1554,6 +1554,9 @@ export async function runEmbeddedAttempt(
             runAbortController.abort("sessions_yield");
             abortSessionForYield?.();
           },
+          skillsSearchIndex: params.skillsSnapshot?.searchEnabled
+            ? params.skillsSnapshot.searchIndex
+            : undefined,
         });
     const toolsEnabled = supportsModelTools(params.model);
     const tools = sanitizeToolsForGoogle({

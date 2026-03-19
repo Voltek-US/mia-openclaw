@@ -1,0 +1,45 @@
+{
+  "id": "tavily",
+  "uiHints": {
+    "webSearch.apiKey": {
+      "label": "Tavily Search API Key",
+      "help": "Tavily API key (fallback: TAVILY_API_KEY env var).",
+      "sensitive": true,
+      "placeholder": "tvly-..."
+    },
+    "webSearch.searchDepth": {
+      "label": "Search Depth",
+      "help": "Search depth: basic, advanced, fast, or ultra-fast (default: basic)."
+    },
+    "webSearch.topic": {
+      "label": "Search Topic",
+      "help": "Search topic: general, news, or finance (default: general)."
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "webSearch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "apiKey": {
+            "type": ["string", "object"]
+          },
+          "searchDepth": {
+            "type": "string",
+            "enum": ["basic", "advanced", "fast", "ultra-fast"]
+          },
+          "topic": {
+            "type": "string",
+            "enum": ["general", "news", "finance"]
+          },
+          "includeAnswer": {
+            "type": ["boolean", "string"]
+          }
+        }
+      }
+    }
+  }
+}

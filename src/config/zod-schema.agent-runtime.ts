@@ -318,6 +318,15 @@ export const ToolsWebSearchSchema = z
       })
       .strict()
       .optional(),
+    tavily: z
+      .object({
+        apiKey: SecretInputSchema.optional().register(sensitive),
+        searchDepth: z.string().optional(),
+        topic: z.string().optional(),
+        includeAnswer: z.union([z.boolean(), z.string()]).optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
   .optional();

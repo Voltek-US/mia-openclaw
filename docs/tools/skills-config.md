@@ -67,6 +67,35 @@ Per-skill fields:
 - `apiKey`: optional convenience for skills that declare a primary env var.
   Supports plaintext string or SecretRef object (`{ source, provider, id }`).
 
+## Skills search mode (token optimization)
+
+When you have many skills installed, the full XML skills list can consume
+thousands of tokens in every system prompt. Skills search mode replaces that
+list with a lightweight `skills_search` tool, reducing prompt overhead to
+~50 tokens regardless of how many skills are installed.
+
+```json5
+{
+  skills: {
+    search: {
+      enabled: true,
+      alwaysInclude: ["github", "coding-agent"], // hot skills stay in the prompt
+    },
+  },
+}
+```
+
+- `search.enabled`: when `true`, skills are indexed at snapshot time and
+  the full XML list is replaced with a compact `skills_search` tool instruction.
+- `search.alwaysInclude`: optional list of skill names to keep in the prompt
+  (hot skills). Everything else goes into the search index.
+
+The agent calls `skills_search` with a natural language query to find
+matching skills, then reads the relevant `SKILL.md` as usual.
+
+**Token savings:** with 30 skills, the full prompt costs ~3,000 tokens per turn.
+With search mode, it costs ~50 tokens + one tool schema (~200 tokens) = ~250 tokens.
+
 ## Notes
 
 - Keys under `entries` map to the skill name by default. If a skill defines

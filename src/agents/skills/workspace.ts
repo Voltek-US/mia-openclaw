@@ -11,6 +11,7 @@ import { isPathInside } from "../../infra/path-guards.js";
 import { createSubsystemLogger } from "../../logging/subsystem.js";
 import { CONFIG_DIR, resolveUserPath } from "../../utils.js";
 import { resolveSandboxPath } from "../sandbox-paths.js";
+import { buildSkillsSearchIndex, formatSkillsSearchPrompt } from "../tools/skills-search-tool.js";
 import { resolveBundledSkillsDir } from "./bundled-dir.js";
 import { shouldIncludeSkill } from "./config.js";
 import { normalizeSkillFilter } from "./filter.js";
@@ -615,7 +616,8 @@ export function buildWorkspaceSkillSnapshot(
   workspaceDir: string,
   opts?: WorkspaceSkillBuildOptions & { snapshotVersion?: number },
 ): SkillSnapshot {
-  const { eligible, prompt, resolvedSkills } = resolveWorkspaceSkillPromptState(workspaceDir, opts);
+  const { eligible, prompt, resolvedSkills, searchIndex, searchEnabled } =
+    resolveWorkspaceSkillPromptState(workspaceDir, opts);
   const skillFilter = normalizeSkillFilter(opts?.skillFilter);
   return {
     prompt,
@@ -627,6 +629,7 @@ export function buildWorkspaceSkillSnapshot(
     ...(skillFilter === undefined ? {} : { skillFilter }),
     resolvedSkills,
     version: opts?.snapshotVersion,
+    ...(searchEnabled ? { searchIndex, searchEnabled } : {}),
   };
 }
 
@@ -654,6 +657,8 @@ function resolveWorkspaceSkillPromptState(
   eligible: SkillEntry[];
   prompt: string;
   resolvedSkills: Skill[];
+  searchIndex?: ReturnType<typeof buildSkillsSearchIndex> | null;
+  searchEnabled?: boolean;
 } {
   const skillEntries = opts?.entries ?? loadSkillEntries(workspaceDir, opts);
   const eligible = filterSkillEntries(
@@ -667,10 +672,38 @@ function resolveWorkspaceSkillPromptState(
   );
   const remoteNote = opts?.eligibility?.remote?.note?.trim();
   const resolvedSkills = promptEntries.map((entry) => entry.skill);
+
+  // ── Skills search mode ──────────────────────────────────────────────
+  const searchConfig = opts?.config?.skills?.search;
+  const searchEnabled = searchConfig?.enabled === true;
+
+  if (searchEnabled) {
+    const alwaysInclude = new Set(
+      (searchConfig?.alwaysInclude ?? []).map((n) => n.trim().toLowerCase()),
+    );
+
+    // Hot skills: always in the prompt
+    const hotSkills = resolvedSkills.filter((s) => alwaysInclude.has(s.name.toLowerCase()));
+    // Cold skills: indexed for search
+    const coldSkills = resolvedSkills.filter((s) => !alwaysInclude.has(s.name.toLowerCase()));
+
+    const searchIndex = buildSkillsSearchIndex(compactSkillPaths(coldSkills));
+
+    const hotPrompt =
+      hotSkills.length > 0 ? formatSkillsForPrompt(compactSkillPaths(hotSkills)) : "";
+    const searchPrompt = formatSkillsSearchPrompt(coldSkills.length);
+
+    const prompt = [remoteNote, hotPrompt, searchPrompt].filter(Boolean).join("\n");
+
+    skillsLogger.debug(
+      `Skills search mode: ${hotSkills.length} hot, ${coldSkills.length} indexed (${searchIndex.totalDocs} in search index)`,
+    );
+
+    return { eligible, prompt, resolvedSkills, searchIndex, searchEnabled: true };
+  }
+
+  // ── Legacy full-prompt mode ─────────────────────────────────────────
   // Derive prompt-facing skills with compacted paths (e.g. ~/...) once.
-  // Budget checks and final render both use this same representation so the
-  // tier decision is based on the exact strings that end up in the prompt.
-  // resolvedSkills keeps canonical paths for snapshot / runtime consumers.
   const promptSkills = compactSkillPaths(resolvedSkills);
   const { skillsForPrompt, truncated, compact } = applySkillsPromptLimits({
     skills: promptSkills,
