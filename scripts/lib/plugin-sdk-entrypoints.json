@@ -80,6 +80,7 @@
   "directory-runtime",
   "json-store",
   "keyed-async-queue",
+  "knowledge-base",
   "line",
   "llm-task",
   "memory-lancedb",
