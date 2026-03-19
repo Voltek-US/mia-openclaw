@@ -91,7 +91,7 @@ import {
   createSessionMessageSubscriberRegistry,
 } from "./server-chat.js";
 import { createGatewayCloseHandler } from "./server-close.js";
-import { buildGatewayCronService } from "./server-cron.js";
+import { buildGatewayCronService, registerBuiltinNotifyFlushJobs } from "./server-cron.js";
 import { startGatewayDiscovery } from "./server-discovery-runtime.js";
 import { applyGatewayLaneConcurrency } from "./server-lanes.js";
 import { startGatewayMaintenanceTimers } from "./server-maintenance.js";
@@ -750,6 +750,8 @@ export async function startGatewayServer(
     broadcast,
   });
   let { cron, storePath: cronStorePath } = cronState;
+  // Register built-in flush jobs non-blocking; failure is logged but not fatal.
+  registerBuiltinNotifyFlushJobs(cron).catch(() => {});
 
   const { getRuntimeSnapshot, startChannels, startChannel, stopChannel, markChannelLoggedOut } =
     channelManager;

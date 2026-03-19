@@ -1,0 +1,9 @@
+{
+  "id": "knowledge-base",
+  "channels": [],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}
