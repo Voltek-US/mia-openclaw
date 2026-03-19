@@ -342,6 +342,8 @@ export type AgentCompactionConfig = {
   model?: string;
   /** Maximum time in seconds for a single compaction operation (default: 900). */
   timeoutSeconds?: number;
+  /** Fraction of tokenBudget at which proactive compaction triggers after each turn (0.5-0.95, default 0.80). */
+  proactiveThreshold?: number;
 };
 
 export type AgentCompactionMemoryFlushConfig = {
