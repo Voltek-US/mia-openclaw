@@ -908,6 +908,13 @@ export const OpenClawSchema = z
           .strict()
           .optional(),
         entries: z.record(z.string(), SkillEntrySchema).optional(),
+        search: z
+          .object({
+            enabled: z.boolean().optional(),
+            alwaysInclude: z.array(z.string()).optional(),
+          })
+          .strict()
+          .optional(),
       })
       .strict()
       .optional(),

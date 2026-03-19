@@ -591,6 +591,9 @@ export async function compactEmbeddedPiSessionDirect(
       modelCompat: effectiveModel.compat,
       modelContextWindowTokens: ctxInfo.tokens,
       modelAuthMode: resolveModelAuthMode(model.provider, params.config),
+      skillsSearchIndex: params.skillsSnapshot?.searchEnabled
+        ? params.skillsSnapshot.searchIndex
+        : undefined,
     });
     const toolsEnabled = supportsModelTools(runtimeModel);
     const tools = sanitizeToolsForGoogle({

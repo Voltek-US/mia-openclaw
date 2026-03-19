@@ -57,6 +57,7 @@ import {
   mergeAlsoAllowPolicy,
   resolveToolProfilePolicy,
 } from "./tool-policy.js";
+import { createSkillsSearchTool } from "./tools/skills-search-tool.js";
 import { resolveWorkspaceRoot } from "./workspace-dir.js";
 
 function isOpenAIProvider(provider?: string) {
@@ -274,6 +275,8 @@ export function createOpenClawCodingTools(options?: {
   senderIsOwner?: boolean;
   /** Callback invoked when sessions_yield tool is called. */
   onYield?: (message: string) => Promise<void> | void;
+  /** Pre-built skills search index (when skills.search.enabled). */
+  skillsSearchIndex?: import("./tools/skills-search-tool.js").SkillsSearchIndex | null;
 }): AnyAgentTool[] {
   const execToolName = "exec";
   const sandbox = options?.sandbox?.enabled ? options.sandbox : undefined;
@@ -542,6 +545,8 @@ export function createOpenClawCodingTools(options?: {
       onYield: options?.onYield,
       allowGatewaySubagentBinding: options?.allowGatewaySubagentBinding,
     }),
+    // Skills search tool (opt-in via skills.search.enabled)
+    ...(options?.skillsSearchIndex ? [createSkillsSearchTool(options.skillsSearchIndex)] : []),
   ];
   const toolsForMemoryFlush =
     isMemoryFlushRun && memoryFlushWritePath

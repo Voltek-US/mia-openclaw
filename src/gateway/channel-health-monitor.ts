@@ -1,8 +1,6 @@
 import type { ChannelId } from "../channels/plugins/types.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import {
-  DEFAULT_CHANNEL_CONNECT_GRACE_MS,
-  DEFAULT_CHANNEL_STALE_EVENT_THRESHOLD_MS,
   evaluateChannelHealth,
   resolveChannelRestartReason,
   type ChannelHealthPolicy,
@@ -21,8 +19,15 @@ const ONE_HOUR_MS = 60 * 60_000;
  * How long a connected channel can go without receiving any event before
  * the health monitor treats it as a "stale socket" and triggers a restart.
  * This catches the half-dead WebSocket scenario where the connection appears
- * alive (health checks pass) but Slack silently stops delivering events.
+ * alive (health checks pass) but the platform silently stops delivering events.
+ *
+ * Set to 2 hours (was 30 min) — personal bots routinely have quiet periods
+ * of 30+ minutes, causing unnecessary restart loops that can drop in-flight
+ * messages and disrupt active conversations.
  */
+const DEFAULT_STALE_EVENT_THRESHOLD_MS = 120 * 60_000;
+const DEFAULT_CHANNEL_CONNECT_GRACE_MS = 120_000;
+
 export type ChannelHealthTimingPolicy = {
   monitorStartupGraceMs: number;
   channelConnectGraceMs: number;
@@ -69,7 +74,7 @@ function resolveTimingPolicy(
     staleEventThresholdMs:
       deps.timing?.staleEventThresholdMs ??
       deps.staleEventThresholdMs ??
-      DEFAULT_CHANNEL_STALE_EVENT_THRESHOLD_MS,
+      DEFAULT_STALE_EVENT_THRESHOLD_MS,
   };
 }
 
@@ -125,7 +130,6 @@ export function startChannelHealthMonitor(deps: ChannelHealthMonitorDeps): Chann
             continue;
           }
           const healthPolicy: ChannelHealthPolicy = {
-            channelId,
             now,
             staleEventThresholdMs: timing.staleEventThresholdMs,
             channelConnectGraceMs: timing.channelConnectGraceMs,

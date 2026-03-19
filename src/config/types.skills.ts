@@ -37,6 +37,20 @@ export type SkillsLimitsConfig = {
   maxSkillFileBytes?: number;
 };
 
+export type SkillsSearchConfig = {
+  /**
+   * When enabled, skills are not listed in the system prompt.
+   * Instead, a `skills_search` tool is registered so the agent can
+   * look up skills on demand — drastically reducing prompt tokens.
+   */
+  enabled?: boolean;
+  /**
+   * Skills whose names appear here are always included in the system
+   * prompt even when search mode is enabled (hot skills).
+   */
+  alwaysInclude?: string[];
+};
+
 export type SkillsConfig = {
   /** Optional bundled-skill allowlist (only affects bundled skills). */
   allowBundled?: string[];
@@ -44,4 +58,5 @@ export type SkillsConfig = {
   install?: SkillsInstallConfig;
   limits?: SkillsLimitsConfig;
   entries?: Record<string, SkillConfig>;
+  search?: SkillsSearchConfig;
 };

@@ -86,4 +86,8 @@ export type SkillSnapshot = {
   skillFilter?: string[];
   resolvedSkills?: Skill[];
   version?: number;
+  /** When skills search mode is active, this holds the in-memory search index. */
+  searchIndex?: import("../tools/skills-search-tool.js").SkillsSearchIndex | null;
+  /** Whether skills search mode was active when this snapshot was built. */
+  searchEnabled?: boolean;
 };
